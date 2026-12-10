@@ -12,6 +12,7 @@ La app solo busca y copia: no lee imágenes ni necesita internet.
 poker-notas/
 ├── README.md            este archivo
 ├── docs/
+│   ├── FASES-APP.md           fases y tareas pendientes
 │   ├── GUIA-USO.md            cómo usar el buscador
 │   ├── Stack-Tecnologico.md   tecnología y lenguajes usados
 │   ├── REQUISITOS.md          qué debe hacer la app y formato de las notas
@@ -22,9 +23,7 @@ poker-notas/
 
 ## Estado
 
-- [x] Prototipo mínimo funcionando (buscar + copiar)
-- [ ] Requisitos definidos por el usuario
-- [ ] App ajustada a los requisitos
+Ver [docs/FASES-APP.md](docs/FASES-APP.md).
 
 ## Flujo de trabajo
 
