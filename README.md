@@ -12,10 +12,12 @@ La app solo busca y copia: no lee imágenes ni necesita internet.
 poker-notas/
 ├── README.md            este archivo
 ├── docs/
-│   ├── REQUISITOS.md    qué debe hacer la app (en definición)
-│   └── ETIQUETAS.md     colores/etiquetas de PokerStars y su significado
-├── notas.html           prototipo del buscador (pendiente de revisar contra requisitos)
-└── notas.js             prototipo de datos
+│   ├── GUIA-USO.md            cómo usar el buscador
+│   ├── Stack-Tecnologico.md   tecnología y lenguajes usados
+│   ├── REQUISITOS.md          qué debe hacer la app y formato de las notas
+│   └── ETIQUETAS.md           colores/etiquetas de PokerStars y su significado
+├── notas.html           el buscador (abrir con doble clic)
+└── notas.js             los datos: etiquetas, abreviaturas y notas
 ```
 
 ## Estado

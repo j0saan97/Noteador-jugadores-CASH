@@ -5,76 +5,244 @@
 <title>Notas Poker</title>
 <style>
   body { font-family: Segoe UI, Arial, sans-serif; background: #1b1d22; color: #e8e8e8; margin: 0; padding: 20px; }
-  #q { width: 100%; box-sizing: border-box; font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid #444; background: #2a2d34; color: #fff; outline: none; }
+  #top { display: flex; gap: 8px; }
+  #q { flex: 1; font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid #444; background: #2a2d34; color: #fff; outline: none; }
   #q:focus { border-color: #6aa9ff; }
-  #info { color: #888; font-size: 13px; margin: 8px 2px 14px; }
+  #filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; background: #2a2d34; border: 1px solid #3a3d44; cursor: pointer; font-size: 13px; user-select: none; }
+  .chip.on { border-color: #6aa9ff; background: #2f3b52; }
+  #info { color: #888; font-size: 13px; margin: 8px 2px 12px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  #info a { color: #6aa9ff; cursor: pointer; text-decoration: none; margin-left: 12px; }
   .card { background: #2a2d34; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; }
   .dot { width: 14px; height: 14px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; border: 1px solid #555; }
   .body { flex: 1; min-width: 0; }
   .nick { font-weight: 600; font-size: 16px; }
-  .color { font-size: 12px; color: #aaa; margin-left: 6px; }
-  .nota { margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
-  button { background: #3d6fd6; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+  .etq { font-size: 12px; color: #aaa; margin-left: 6px; }
+  .etq.falta { color: #ff8a65; }
+  .local { font-size: 11px; color: #ffcc66; margin-left: 6px; }
+  .nota { margin-top: 4px; white-space: pre-wrap; word-break: break-word; font-family: Consolas, monospace; font-size: 14px; }
+  .acc { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+  button { background: #3d6fd6; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
   button:hover { background: #4b7fe6; }
   button.ok { background: #2e9e5b; }
+  button.sec { background: #3a3d44; }
+  button.sec:hover { background: #4a4d55; }
+  button.del { background: #8a2f2f; }
+  textarea, select, input.edit { width: 100%; box-sizing: border-box; background: #1b1d22; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 6px 8px; font-size: 14px; margin-top: 6px; }
+  textarea { font-family: Consolas, monospace; min-height: 90px; resize: vertical; }
+  .selEtq { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .selEtq .chip.on { border-color: #fff; background: #3a4560; }
+  .fila { display: flex; gap: 6px; margin-top: 6px; }
+  #leyenda { display: none; background: #22252b; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; columns: 2; }
+  #leyenda b { color: #6aa9ff; }
+  .p-s { color: #d8dce3; font-weight: 600; }
+  .p-h { color: #ff5c5c; font-weight: 600; }
+  .p-d { color: #4da3ff; font-weight: 600; }
+  .p-c { color: #4cd17a; font-weight: 600; }
 </style>
 </head>
 <body>
-<input id="q" placeholder="Busca un nick..." autofocus autocomplete="off">
-<div id="info"></div>
+<div id="top">
+  <input id="q" placeholder="Busca un nick..." autofocus autocomplete="off">
+  <button class="sec" id="nuevo">+ Nuevo</button>
+</div>
+<div id="filtros"></div>
+<div id="info"><span id="cuenta"></span><span><a id="verLeyenda">Abreviaturas</a><a id="exportar">Descargar notas.js</a></span></div>
+<div id="leyenda"></div>
 <div id="lista"></div>
 
 <script src="notas.js"></script>
 <script>
+// ---------- Datos: notas.js + cambios hechos a mano (guardados en el navegador) ----------
+const CLAVE = 'pokerNotas.cambios';
+const k = nick => nick.trim().toLowerCase();
+let cambios = JSON.parse(localStorage.getItem(CLAVE) || '{}');
+const base = {};
+NOTAS.forEach(j => base[k(j.nick)] = j);
+
+// Si notas.js ya contiene lo mismo que un cambio local, el cambio local sobra y se borra.
+for (const id in cambios) {
+  const c = cambios[id], b = base[id];
+  if ((c.borrado && !b) || (!c.borrado && b && b.nota === c.nota && b.etiqueta === c.etiqueta && b.nick === c.nick)) delete cambios[id];
+}
+guardarCambios();
+
+function guardarCambios() { localStorage.setItem(CLAVE, JSON.stringify(cambios)); }
+function jugadores() {
+  const m = Object.assign({}, base);
+  for (const id in cambios) { if (cambios[id].borrado) delete m[id]; else m[id] = cambios[id]; }
+  return Object.values(m);
+}
+
+// ---------- Interfaz ----------
 const q = document.getElementById('q');
 const lista = document.getElementById('lista');
-const info = document.getElementById('info');
+const cuenta = document.getElementById('cuenta');
+const filtros = document.getElementById('filtros');
+const filtroOn = new Set();   // etiquetas activas; "__sin" = sin etiqueta
+let editando = null;          // id del jugador en edición, o "__nuevo"
+
+function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+function pintarFiltros() {
+  filtros.innerHTML = '';
+  const todos = jugadores();
+  const opciones = Object.keys(ETIQUETAS).map(n => [n, ETIQUETAS[n].hex]).concat([['__sin', null]]);
+  opciones.forEach(([n, hex]) => {
+    const num = todos.filter(j => (j.etiqueta || '__sin') === n).length;
+    if (!num && !filtroOn.has(n)) return;
+    const c = el('span', 'chip' + (filtroOn.has(n) ? ' on' : ''));
+    const d = el('span', 'dot'); d.style.margin = 0; d.style.width = d.style.height = '10px';
+    d.style.background = hex || 'transparent';
+    c.append(d, (n === '__sin' ? 'Sin etiqueta' : n) + ' (' + num + ')');
+    c.onclick = () => { filtroOn.has(n) ? filtroOn.delete(n) : filtroOn.add(n); pintar(); };
+    filtros.appendChild(c);
+  });
+}
 
 function copiar(texto, btn) {
   const hecho = () => { btn.textContent = 'Copiado'; btn.classList.add('ok');
     setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('ok'); }, 1200); };
-  if (navigator.clipboard && window.isSecureContext) {
-    navigator.clipboard.writeText(texto).then(hecho, () => fallback(texto, hecho));
-  } else fallback(texto, hecho);
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(texto).then(hecho, () => fallback(texto, hecho));
+  else fallback(texto, hecho);
 }
 function fallback(texto, hecho) {
-  const t = document.createElement('textarea');
-  t.value = texto; document.body.appendChild(t); t.select();
+  const t = document.createElement('textarea'); t.value = texto; document.body.appendChild(t); t.select();
   document.execCommand('copy'); t.remove(); hecho();
 }
 
+// Pinta cada carta (As, Th, 9c...) del color de su palo. Solo afecta a la vista, no al texto copiado.
+// Una carta es rango en mayúscula + palo, sin letras pegadas (salvo otra carta delante: "Ah3s").
+const CARTA = /(?<![A-Zabe-gi-rt-z0-9])([2-9TJQKA])([shdc])(?![a-z])/g;
+function notaConCartas(texto) {
+  const div = el('div', 'nota');
+  let ultimo = 0;
+  for (const m of texto.matchAll(CARTA)) {
+    div.append(texto.slice(ultimo, m.index));
+    div.appendChild(el('span', 'p-' + m[2], m[0]));
+    ultimo = m.index + m[0].length;
+  }
+  div.append(texto.slice(ultimo));
+  return div;
+}
+
+// Selector de etiqueta: una ficha por etiqueta con su círculo de color. Se lee con .value
+function selectEtiqueta(valor) {
+  const caja = el('div', 'selEtq');
+  caja.value = valor || '';
+  const opciones = [['', null, 'Sin etiqueta']].concat(Object.keys(ETIQUETAS).map(n => [n, ETIQUETAS[n].hex, n]));
+  opciones.forEach(([n, hex, texto]) => {
+    const c = el('span', 'chip' + (caja.value === n ? ' on' : ''));
+    const d = el('span', 'dot'); d.style.margin = 0; d.style.width = d.style.height = '12px';
+    if (hex) { d.style.background = hex; d.style.borderColor = hex; }
+    else d.style.border = '2px dashed #ff8a65';
+    c.append(d, texto);
+    c.onclick = () => {
+      caja.value = n;
+      caja.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      c.classList.add('on');
+    };
+    caja.appendChild(c);
+  });
+  return caja;
+}
+
+function tarjetaEdicion(j) {
+  const card = el('div', 'card');
+  const body = el('div', 'body');
+  const nick = el('input', 'edit'); nick.value = j ? j.nick : q.value.trim(); nick.placeholder = 'Nick';
+  const etq = selectEtiqueta(j && j.etiqueta);
+  const nota = el('textarea'); nota.value = j ? j.nota : ''; nota.placeholder = 'Nota (una calle por línea: [P] [F] [T] [R])';
+  const fila = el('div', 'fila');
+  const ok = el('button', null, 'Guardar'), no = el('button', 'sec', 'Cancelar');
+  fila.append(ok, no);
+  if (j) { const del = el('button', 'del', 'Borrar'); fila.appendChild(del);
+    del.onclick = () => { if (confirm('¿Borrar a ' + j.nick + '?')) { cambios[k(j.nick)] = { borrado: true }; editando = null; guardarCambios(); pintar(); } }; }
+  ok.onclick = () => {
+    const n = nick.value.trim(); if (!n) { nick.focus(); return; }
+    if (j && k(j.nick) !== k(n)) cambios[k(j.nick)] = { borrado: true };
+    cambios[k(n)] = { nick: n, etiqueta: etq.value || null, nota: nota.value.trim() };
+    editando = null; guardarCambios(); q.value = n; pintar();
+  };
+  no.onclick = () => { editando = null; pintar(); };
+  body.append(nick, etq, nota, fila);
+  card.appendChild(body);
+  setTimeout(() => (j ? nota : nick).focus(), 0);
+  return card;
+}
+
+function tarjeta(j) {
+  const id = k(j.nick);
+  if (editando === id) return tarjetaEdicion(j);
+  const e = ETIQUETAS[j.etiqueta];
+  const card = el('div', 'card');
+  const dot = el('div', 'dot');
+  if (e) { dot.style.background = e.hex; dot.style.borderColor = e.hex; }
+  else { dot.style.border = '2px dashed #ff8a65'; dot.title = 'Falta etiqueta'; }
+  const body = el('div', 'body');
+  body.appendChild(el('span', 'nick', j.nick));
+  body.appendChild(e ? el('span', 'etq', j.etiqueta) : el('span', 'etq falta', 'sin etiqueta'));
+  if (cambios[id]) body.appendChild(el('span', 'local', '● editado aquí'));
+  body.appendChild(notaConCartas(j.nota));
+  const acc = el('div', 'acc');
+  const btn = el('button', 'copiar', 'Copiar'); btn.onclick = () => copiar(j.nota, btn);
+  const ed = el('button', 'sec', 'Editar'); ed.onclick = () => { editando = id; pintar(); };
+  acc.append(btn, ed);
+  card.append(dot, body, acc);
+  return card;
+}
+
 function pintar() {
+  pintarFiltros();
   const s = q.value.trim().toLowerCase();
-  const res = NOTAS
+  const todos = jugadores();
+  const res = todos
     .filter(j => j.nick.toLowerCase().includes(s))
+    .filter(j => !filtroOn.size || filtroOn.has(j.etiqueta || '__sin'))
     .sort((a, b) => {
       const pa = a.nick.toLowerCase().startsWith(s) ? 0 : 1;
       const pb = b.nick.toLowerCase().startsWith(s) ? 0 : 1;
       return pa - pb || a.nick.localeCompare(b.nick);
     });
-  info.textContent = res.length + ' de ' + NOTAS.length + ' jugadores' + (res.length ? '  ·  Enter copia el primero' : '');
+  const nLocal = Object.keys(cambios).length;
+  cuenta.textContent = res.length + ' de ' + todos.length + ' jugadores' +
+    (res.length ? '  ·  Enter copia el primero' : '') +
+    (nLocal ? '  ·  ' + nLocal + ' cambio(s) hechos aquí: pulsa "Descargar notas.js"' : '');
   lista.innerHTML = '';
-  res.forEach(j => {
-    const c = COLORES[j.color];
-    const card = document.createElement('div'); card.className = 'card';
-    const dot = document.createElement('div'); dot.className = 'dot';
-    dot.style.background = c ? c.hex : 'transparent';
-    const body = document.createElement('div'); body.className = 'body';
-    const nick = document.createElement('span'); nick.className = 'nick'; nick.textContent = j.nick;
-    const col = document.createElement('span'); col.className = 'color';
-    col.textContent = c ? j.color + ' – ' + c.significado : '';
-    const nota = document.createElement('div'); nota.className = 'nota'; nota.textContent = j.nota;
-    const btn = document.createElement('button'); btn.textContent = 'Copiar';
-    btn.onclick = () => copiar(j.nota, btn);
-    body.append(nick, col, nota);
-    card.append(dot, body, btn);
-    lista.appendChild(card);
-  });
+  if (editando === '__nuevo') lista.appendChild(tarjetaEdicion(null));
+  res.forEach(j => lista.appendChild(tarjeta(j)));
 }
 
+// Leyenda de abreviaturas
+const leyenda = document.getElementById('leyenda');
+Object.keys(ABREVIATURAS).forEach(a => {
+  const d = el('div'); d.append(el('b', null, a), ' ' + ABREVIATURAS[a]); leyenda.appendChild(d);
+});
+document.getElementById('verLeyenda').onclick = () => {
+  leyenda.style.display = leyenda.style.display === 'block' ? 'none' : 'block';
+};
+
+// Descarga un notas.js con los cambios manuales incluidos (sustituye al archivo actual).
+document.getElementById('exportar').onclick = () => {
+  const datos = jugadores().sort((a, b) => a.nick.localeCompare(b.nick))
+    .map(j => ({ nick: j.nick, etiqueta: j.etiqueta || null, nota: j.nota }));
+  const txt =
+    '// =====================================================================\n' +
+    '// DATOS DEL BUSCADOR DE NOTAS. Lo actualiza Claude (ver docs/REQUISITOS.md).\n' +
+    '// Formato de las notas: docs/REQUISITOS.md, sección 7.\n' +
+    '// =====================================================================\n\n' +
+    'const ETIQUETAS = ' + JSON.stringify(ETIQUETAS, null, 2) + ';\n\n' +
+    'const ABREVIATURAS = ' + JSON.stringify(ABREVIATURAS, null, 2) + ';\n\n' +
+    'const NOTAS = ' + JSON.stringify(datos, null, 2) + ';\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/javascript' }));
+  a.download = 'notas.js'; a.click();
+};
+
+document.getElementById('nuevo').onclick = () => { editando = '__nuevo'; pintar(); };
 q.addEventListener('input', pintar);
 q.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { const b = lista.querySelector('button'); if (b) b.click(); }
+  if (e.key === 'Enter') { const b = lista.querySelector('button.copiar'); if (b) b.click(); }
   if (e.key === 'Escape') { q.value = ''; pintar(); }
 });
 pintar();
