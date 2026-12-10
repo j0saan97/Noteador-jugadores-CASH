@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Notas Poker</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; background: #1b1d22; color: #e8e8e8; margin: 0; padding: 20px; }
+  #q { width: 100%; box-sizing: border-box; font-size: 20px; padding: 10px 14px; border-radius: 8px; border: 1px solid #444; background: #2a2d34; color: #fff; outline: none; }
+  #q:focus { border-color: #6aa9ff; }
+  #info { color: #888; font-size: 13px; margin: 8px 2px 14px; }
+  .card { background: #2a2d34; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; border: 1px solid #555; }
+  .body { flex: 1; min-width: 0; }
+  .nick { font-weight: 600; font-size: 16px; }
+  .color { font-size: 12px; color: #aaa; margin-left: 6px; }
+  .nota { margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  button { background: #3d6fd6; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; flex-shrink: 0; }
+  button:hover { background: #4b7fe6; }
+  button.ok { background: #2e9e5b; }
+</style>
+</head>
+<body>
+<input id="q" placeholder="Busca un nick..." autofocus autocomplete="off">
+<div id="info"></div>
+<div id="lista"></div>
+
+<script src="notas.js"></script>
+<script>
+const q = document.getElementById('q');
+const lista = document.getElementById('lista');
+const info = document.getElementById('info');
+
+function copiar(texto, btn) {
+  const hecho = () => { btn.textContent = 'Copiado'; btn.classList.add('ok');
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('ok'); }, 1200); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(texto).then(hecho, () => fallback(texto, hecho));
+  } else fallback(texto, hecho);
+}
+function fallback(texto, hecho) {
+  const t = document.createElement('textarea');
+  t.value = texto; document.body.appendChild(t); t.select();
+  document.execCommand('copy'); t.remove(); hecho();
+}
+
+function pintar() {
+  const s = q.value.trim().toLowerCase();
+  const res = NOTAS
+    .filter(j => j.nick.toLowerCase().includes(s))
+    .sort((a, b) => {
+      const pa = a.nick.toLowerCase().startsWith(s) ? 0 : 1;
+      const pb = b.nick.toLowerCase().startsWith(s) ? 0 : 1;
+      return pa - pb || a.nick.localeCompare(b.nick);
+    });
+  info.textContent = res.length + ' de ' + NOTAS.length + ' jugadores' + (res.length ? '  ·  Enter copia el primero' : '');
+  lista.innerHTML = '';
+  res.forEach(j => {
+    const c = COLORES[j.color];
+    const card = document.createElement('div'); card.className = 'card';
+    const dot = document.createElement('div'); dot.className = 'dot';
+    dot.style.background = c ? c.hex : 'transparent';
+    const body = document.createElement('div'); body.className = 'body';
+    const nick = document.createElement('span'); nick.className = 'nick'; nick.textContent = j.nick;
+    const col = document.createElement('span'); col.className = 'color';
+    col.textContent = c ? j.color + ' – ' + c.significado : '';
+    const nota = document.createElement('div'); nota.className = 'nota'; nota.textContent = j.nota;
+    const btn = document.createElement('button'); btn.textContent = 'Copiar';
+    btn.onclick = () => copiar(j.nota, btn);
+    body.append(nick, col, nota);
+    card.append(dot, body, btn);
+    lista.appendChild(card);
+  });
+}
+
+q.addEventListener('input', pintar);
+q.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const b = lista.querySelector('button'); if (b) b.click(); }
+  if (e.key === 'Escape') { q.value = ''; pintar(); }
+});
+pintar();
+</script>
+</body>
+</html>
